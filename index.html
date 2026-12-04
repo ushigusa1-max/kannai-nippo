@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>日報を書く｜関内 業務管理</title>
+<style>
+:root { --ink:#1f2933; --sub:#5f6b7a; --line:#d9dee5; --bg:#f6f7f9; --card:#fff; --acc:#1f6f5c; --acc2:#e8f3ef; --red:#b3261e; --red2:#fdecea; }
+* { box-sizing:border-box; }
+html, body { margin:0; background:var(--bg); color:var(--ink); font-family:-apple-system, BlinkMacSystemFont, "Hiragino Sans", "Noto Sans JP", "Yu Gothic UI", sans-serif; font-size:16px; line-height:1.6; }
+header { position:sticky; top:0; z-index:5; background:var(--acc); color:#fff; padding:10px 16px calc(10px); padding-top:calc(10px + env(safe-area-inset-top)); display:flex; align-items:center; gap:10px; }
+header h1 { font-size:17px; margin:0; flex:1; font-weight:600; }
+header .who { font-size:13px; opacity:.9; }
+header button { background:transparent; color:#fff; border:1px solid rgba(255,255,255,.6); border-radius:6px; padding:4px 10px; font-size:13px; }
+main { max-width:720px; margin:0 auto; padding:16px 14px 120px; }
+.card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:16px; margin-bottom:14px; }
+h2 { font-size:16px; margin:0 0 10px; }
+p.note { color:var(--sub); font-size:13px; margin:6px 0 0; }
+label.lb { display:block; font-weight:600; font-size:14px; margin:0 0 6px; }
+input[type=password], input[type=text], select, textarea { width:100%; font:inherit; color:inherit; border:1px solid var(--line); border-radius:8px; padding:10px 12px; background:#fff; }
+textarea { min-height:220px; resize:vertical; }
+textarea.sec { min-height:90px; }
+button { font:inherit; cursor:pointer; }
+.btn { display:inline-flex; align-items:center; justify-content:center; gap:6px; border:1px solid var(--acc); background:var(--acc); color:#fff; border-radius:8px; padding:10px 16px; font-weight:600; min-height:44px; }
+.btn.sub { background:#fff; color:var(--acc); }
+.btn.ghost { background:#fff; color:var(--ink); border-color:var(--line); font-weight:500; }
+.btn:disabled { opacity:.5; cursor:default; }
+.row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+.row.end { justify-content:flex-end; }
+.grow { flex:1; }
+.mic { border:1px solid var(--acc); background:#fff; color:var(--acc); border-radius:999px; padding:10px 18px; font-weight:600; min-height:48px; display:inline-flex; align-items:center; gap:8px; }
+.mic .dot { width:12px; height:12px; border-radius:50%; background:var(--acc); }
+.mic.rec { background:var(--red); border-color:var(--red); color:#fff; }
+.mic.rec .dot { background:#fff; animation:pulse 1s infinite; }
+@keyframes pulse { 50% { opacity:.3; } }
+.interim { color:var(--sub); font-size:14px; min-height:1.6em; margin-top:6px; white-space:pre-wrap; }
+.photos { display:grid; grid-template-columns:repeat(auto-fill, minmax(140px, 1fr)); gap:10px; margin-top:10px; }
+.ph { border:1px solid var(--line); border-radius:8px; overflow:hidden; background:#fff; display:flex; flex-direction:column; }
+.ph img { width:100%; height:120px; object-fit:cover; display:block; background:#eef0f3; }
+.ph .ctl { padding:6px; display:flex; flex-direction:column; gap:4px; }
+.ph select, .ph input { padding:4px 6px; font-size:13px; border-radius:6px; }
+.ph .del { border:none; background:none; color:var(--red); font-size:13px; padding:2px; text-align:left; }
+.err { color:var(--red); background:var(--red2); border-radius:8px; padding:8px 12px; margin-top:10px; font-size:14px; white-space:pre-wrap; }
+.ok { color:var(--acc); background:var(--acc2); border-radius:8px; padding:8px 12px; margin-top:10px; font-size:14px; }
+.hide { display:none !important; }
+.busy { color:var(--sub); font-size:14px; margin-top:10px; }
+.sec-title { font-weight:600; margin:14px 0 6px; font-size:14px; }
+.names { display:grid; grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); gap:8px; }
+.names button { border:1px solid var(--line); background:#fff; border-radius:8px; padding:10px; text-align:left; min-height:44px; }
+.names button small { display:block; color:var(--sub); font-size:12px; }
+.grp { font-size:13px; color:var(--sub); margin:12px 0 6px; }
+.foot { position:fixed; left:0; right:0; bottom:0; background:rgba(255,255,255,.97); border-top:1px solid var(--line); padding:10px 14px calc(10px + env(safe-area-inset-bottom)); z-index:4; }
+.foot .in { max-width:720px; margin:0 auto; display:flex; gap:8px; justify-content:flex-end; flex-wrap:wrap; }
+a { color:var(--acc); }
+</style>
+</head>
+<body>
+<header>
+  <h1>日報を書く</h1>
+  <span class="who" id="who"></span>
+  <button id="chgName" class="hide" type="button">名前を変える</button>
+</header>
+<main>
+
+<!-- 1 パスコード -->
+<section id="s-pass" class="card hide">
+  <h2>パスコード</h2>
+  <form id="passForm" autocomplete="off">
+    <input type="password" id="pass" inputmode="text" placeholder="スタッフのパスコード" autocomplete="current-password">
+    <div class="row end" style="margin-top:10px"><button class="btn" id="passBtn" type="submit">開く</button></div>
+  </form>
+  <div id="passErr" class="err hide"></div>
+  <p class="note">関内 業務管理アプリと同じパスコードです。</p>
+</section>
+
+<!-- 2 名前 -->
+<section id="s-name" class="card hide">
+  <h2>あなたの名前</h2>
+  <div id="nameList"></div>
+</section>
+
+<!-- 3 書く -->
+<section id="s-write" class="hide">
+  <div class="card">
+    <h2>今日の報告</h2>
+    <div class="row">
+      <button id="micBtn" class="mic" type="button"><span class="dot"></span><span id="micLabel">話す</span></button>
+      <span class="note grow" id="micHint">話した文字は、カーソルのある位置に入ります。キーボードで打っても、途中で切り替えても大丈夫です。</span>
+    </div>
+    <div id="interim" class="interim"></div>
+    <textarea id="text" placeholder="話すか、打ち込んでください。症例、入院患者、相談したいこと、連絡など"></textarea>
+    <p class="note" id="draftNote">書きかけはこの端末に残ります（写真は残りません）。</p>
+  </div>
+
+  <div class="card">
+    <h2>写真・Vetty の画面</h2>
+    <div class="row">
+      <button id="camBtn" class="btn sub" type="button">カメラで撮る</button>
+      <button id="pickBtn" class="btn sub" type="button">画像を選ぶ</button>
+      <input id="camInput" type="file" accept="image/*" capture="environment" class="hide">
+      <input id="pickInput" type="file" accept="image/*" multiple class="hide">
+    </div>
+    <p class="note">Vetty のスクリーンショット、検査結果、患部の写真など。6枚まで。AI が数値や薬の名前を読み取って日報に入れます。関係のない患者さんや飼い主さんの情報が写らないようにしてください。</p>
+    <div id="photos" class="photos"></div>
+    <div id="photoErr" class="err hide"></div>
+  </div>
+
+  <div id="orgErr" class="err hide"></div>
+  <div id="orgBusy" class="busy hide">AI が整理しています… <span id="orgSec">0</span> 秒</div>
+</section>
+
+<!-- 4 確認 -->
+<section id="s-check" class="hide">
+  <div class="card">
+    <h2>内容を確かめて送信</h2>
+    <p class="note" style="margin-top:0">AI が項目に分けました。違うところは直してから送ってください。「（画像）」は写真から読み取った部分です。</p>
+    <div id="secs"></div>
+    <div id="sendPhotos" class="photos"></div>
+  </div>
+  <div id="sendErr" class="err hide"></div>
+  <div id="sendBusy" class="busy hide">送信しています…</div>
+</section>
+
+<!-- 5 完了 -->
+<section id="s-done" class="card hide">
+  <h2>送信しました</h2>
+  <p id="doneMsg"></p>
+  <div class="row">
+    <a class="btn sub" id="appLink" target="_blank" rel="noopener">業務管理アプリで見る</a>
+    <button class="btn ghost" id="again" type="button">続けて書く</button>
+  </div>
+</section>
+
+</main>
+
+<div class="foot hide" id="f-write"><div class="in">
+  <button class="btn ghost" id="selfBtn" type="button">整理せずに自分で書く</button>
+  <button class="btn" id="orgBtn" type="button">AI で整理する</button>
+</div></div>
+<div class="foot hide" id="f-check"><div class="in">
+  <button class="btn ghost" id="backBtn" type="button">戻る</button>
+  <button class="btn" id="sendBtn" type="button">送信する</button>
+</div></div>
+
+<script src="config.js"></script>
+<script>
+'use strict';
+var CFG = window.NIPPO_CONFIG || {};
+var S = { pass: '', name: '', staff: [], templates: {}, photos: [], sections: null, sending: false };
+var MAX_PHOTOS = 6, MAX_SIDE = 1600, QUALITY = 0.85;
+
+function $(id) { return document.getElementById(id); }
+function show(id, on) { $(id).classList.toggle('hide', !on); }
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function store(k, v) { try { if (v == null || v === '') localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} }
+function load(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
+function err(id, m) { $(id).textContent = m || ''; show(id, !!m); }
+function groupOf(role) { return String(role).indexOf('獣医') >= 0 ? '獣医師' : '看護・スタッフ'; }
+function draftKey() { return 'nippo.draft.' + S.name; }
+
+// ===== サーバ（Apps Script の doPost）。本文は text/plain の JSON にして、ブラウザの事前確認を避ける =====
+function api(action, data) {
+  if (!CFG.endpoint) return Promise.reject(new Error('送り先が設定されていません（config.js）'));
+  var body = Object.assign({ action: action, pass: S.pass, name: S.name }, data || {});
+  return fetch(CFG.endpoint, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body), redirect: 'follow' })
+    .then(function (r) { if (!r.ok) throw new Error('サーバにつながりませんでした（' + r.status + '）'); return r.json(); },
+          function () { throw new Error('サーバにつながりませんでした。電波のよいところでもう一度お試しください'); })
+    .then(function (j) { if (!j || !j.ok) throw new Error((j && j.error) || '失敗しました'); return j; });
+}
+
+// ===== 画面の切り替え =====
+function screen(name) {
+  ['pass', 'name', 'write', 'check', 'done'].forEach(function (s) { show('s-' + s, s === name); });
+  show('f-write', name === 'write');
+  show('f-check', name === 'check');
+  show('chgName', name === 'write' && !!S.name);
+  $('who').textContent = (name === 'pass' || !S.name) ? '' : S.name;
+  if (name !== 'write') stopMic();
+  window.scrollTo(0, 0);
+}
+
+// ===== 1 パスコード =====
+function tryPass(p, silent) {
+  err('passErr', '');
+  $('passBtn').disabled = true;
+  S.pass = p;
+  return api('check', {}).then(function (j) {
+    S.staff = j.init.staff || []; S.templates = j.init.templates || {};
+    if (!j.init.admin) store('nippo.pass', p);   // 管理者パスコードは端末に残さない
+    var saved = load('nippo.name');
+    if (saved && S.staff.some(function (s) { return s.name === saved; })) { S.name = saved; startWrite(); }
+    else openNames();
+  }).catch(function (e) {
+    S.pass = '';
+    var bad = /パスコード/.test(e.message);
+    if (silent && bad) store('nippo.pass', '');
+    err('passErr', silent && bad ? '' : e.message);
+    screen('pass');
+  }).then(function () { $('passBtn').disabled = false; });
+}
+$('passForm').addEventListener('submit', function (ev) { ev.preventDefault(); var p = $('pass').value.trim(); if (p) tryPass(p, false); });
+
+// ===== 2 名前 =====
+function openNames() {
+  var groups = {};
+  S.staff.forEach(function (s) { var g = s.role || 'その他'; (groups[g] = groups[g] || []).push(s); });
+  var html = '';
+  Object.keys(groups).forEach(function (g) {
+    html += '<div class="grp">' + esc(g) + '</div><div class="names">' +
+      groups[g].map(function (s) { return '<button type="button" data-n="' + esc(s.name) + '">' + esc(s.name) + '</button>'; }).join('') + '</div>';
+  });
+  $('nameList').innerHTML = html;
+  screen('name');
+}
+$('nameList').addEventListener('click', function (ev) {
+  var b = ev.target.closest('button[data-n]'); if (!b) return;
+  S.name = b.getAttribute('data-n'); store('nippo.name', S.name); startWrite();
+});
+$('chgName').addEventListener('click', function () { saveDraft(); openNames(); });
+
+// ===== 3 書く =====
+function startWrite() {
+  $('text').value = load(draftKey());
+  err('orgErr', '');
+  screen('write');
+}
+var draftTimer = null;
+function saveDraft() { store(draftKey(), $('text').value); }
+$('text').addEventListener('input', function () { clearTimeout(draftTimer); draftTimer = setTimeout(saveDraft, 400); });
+
+// --- 話す（ブラウザの音声認識。キーボードと同じ欄で併用） ---
+var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+var REC = null, recOn = false, recStarting = false;
+function insertAtCursor(t) {
+  var a = $('text'), s = a.selectionStart, e = a.selectionEnd, v = a.value;
+  if (typeof s !== 'number') { s = e = v.length; }
+  var before = v.slice(0, s), after = v.slice(e);
+  if (before && !/[\s、。\n]$/.test(before)) t = '、' + t;   // 前の文字と区切る
+  a.value = before + t + after;
+  var pos = (before + t).length;
+  a.selectionStart = a.selectionEnd = pos;
+  saveDraft();
+}
+function setMic(on) {
+  recOn = on;
+  $('micBtn').classList.toggle('rec', on);
+  $('micLabel').textContent = on ? '話しています（押すと止まります）' : '話す';
+  if (!on) $('interim').textContent = '';
+}
+function stopMic() { if (REC && recOn) { recOn = false; try { REC.stop(); } catch (e) {} setMic(false); } }
+function startMic() {
+  if (!SR) return;
+  if (!REC) {
+    REC = new SR();
+    REC.lang = 'ja-JP'; REC.continuous = true; REC.interimResults = true;
+    REC.onresult = function (ev) {
+      var fin = '', mid = '';
+      for (var i = ev.resultIndex; i < ev.results.length; i++) {
+        var t = ev.results[i][0].transcript;
+        if (ev.results[i].isFinal) fin += t; else mid += t;
+      }
+      if (fin) insertAtCursor(fin.trim());
+      $('interim').textContent = mid;
+    };
+    REC.onerror = function (ev) {
+      if (ev.error === 'no-speech' || ev.error === 'aborted') return;
+      var m = (ev.error === 'not-allowed' || ev.error === 'service-not-allowed')
+        ? 'マイクが許可されていません。ブラウザの設定でこのページのマイクを「許可」にしてください。'
+        : '音声の聞き取りが止まりました（' + ev.error + '）。もう一度「話す」を押してください。';
+      recOn = false; setMic(false); err('orgErr', m);
+    };
+    REC.onend = function () {   // 黙っていると自動で止まるので、押して止めるまではつなぎ直す
+      if (recOn) { try { REC.start(); } catch (e) { setMic(false); } }
+      else setMic(false);
+    };
+  }
+  err('orgErr', '');
+  try { REC.start(); setMic(true); } catch (e) { setMic(false); }
+}
+if (!SR) {
+  $('micBtn').classList.add('hide');
+  $('micHint').textContent = 'このブラウザでは「話す」が使えません。キーボードのマイク（スマホ）、Windows キー＋H（Windows）、fn キー2回（Mac）で話して入力できます。';
+}
+$('micBtn').addEventListener('click', function () { if (recOn) stopMic(); else { $('text').focus(); startMic(); } });
+
+// --- 写真 ---
+$('camBtn').addEventListener('click', function () { $('camInput').click(); });
+$('pickBtn').addEventListener('click', function () { $('pickInput').click(); });
+$('camInput').addEventListener('change', function (ev) { addFiles(ev.target.files); ev.target.value = ''; });
+$('pickInput').addEventListener('change', function (ev) { addFiles(ev.target.files); ev.target.value = ''; });
+document.addEventListener('paste', function (ev) {   // PC でスクリーンショットを貼り付け
+  if ($('s-write').classList.contains('hide')) return;
+  var files = [];
+  Array.prototype.forEach.call((ev.clipboardData && ev.clipboardData.items) || [], function (it) { if (it.kind === 'file' && /^image\//.test(it.type)) files.push(it.getAsFile()); });
+  if (files.length) { ev.preventDefault(); addFiles(files, 'Vetty'); }
+});
+function shrink(file) {
+  return new Promise(function (ok, ng) {
+    var url = URL.createObjectURL(file), img = new Image();
+    img.onload = function () {
+      var w = img.naturalWidth, h = img.naturalHeight, r = Math.min(1, MAX_SIDE / Math.max(w, h));
+      var c = document.createElement('canvas'); c.width = Math.round(w * r); c.height = Math.round(h * r);
+      var g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url);
+      ok(c.toDataURL('image/jpeg', QUALITY));
+    };
+    img.onerror = function () { URL.revokeObjectURL(url); ng(new Error('画像を読み込めませんでした（' + (file.name || '画像') + '）')); };
+    img.src = url;
+  });
+}
+function addFiles(list, kind) {
+  err('photoErr', '');
+  var files = Array.prototype.slice.call(list || []).filter(function (f) { return /^image\//.test(f.type) || /\.(jpe?g|png|heic|heif|webp)$/i.test(f.name || ''); });
+  var room = MAX_PHOTOS - S.photos.length;
+  if (files.length > room) { err('photoErr', '写真は6枚までです。' + (room > 0 ? '先の' + room + '枚だけ付けました。' : '')); files = files.slice(0, Math.max(room, 0)); }
+  return files.reduce(function (pr, f) {
+    return pr.then(function () {
+      return shrink(f).then(function (d) {
+        var isShot = kind === 'Vetty' || /screen|スクリーン|スクショ/i.test(f.name || '') || (f.type === 'image/png');
+        S.photos.push({ id: Date.now() + Math.random(), url: d, kind: isShot ? 'Vetty' : '写真', note: '' });
+        drawPhotos();
+      }).catch(function (e) { err('photoErr', e.message); });
+    });
+  }, Promise.resolve());
+}
+function drawPhotos() {
+  $('photos').innerHTML = S.photos.map(function (p, i) {
+    return '<div class="ph" data-i="' + i + '"><img src="' + p.url + '" alt="写真' + (i + 1) + '"><div class="ctl">' +
+      '<select data-k="kind"><option value="写真"' + (p.kind === '写真' ? ' selected' : '') + '>写真</option><option value="Vetty"' + (p.kind === 'Vetty' ? ' selected' : '') + '>Vetty の画面</option></select>' +
+      '<input data-k="note" type="text" maxlength="200" placeholder="ひとこと（任意）" value="' + esc(p.note) + '">' +
+      '<button class="del" type="button" data-k="del">× 外す</button></div></div>';
+  }).join('');
+}
+$('photos').addEventListener('change', function (ev) { var b = ev.target.closest('.ph'); if (!b) return; var p = S.photos[+b.getAttribute('data-i')]; if (ev.target.getAttribute('data-k') === 'kind') p.kind = ev.target.value; });
+$('photos').addEventListener('input', function (ev) { var b = ev.target.closest('.ph'); if (!b) return; if (ev.target.getAttribute('data-k') === 'note') S.photos[+b.getAttribute('data-i')].note = ev.target.value; });
+$('photos').addEventListener('click', function (ev) { if (ev.target.getAttribute('data-k') !== 'del') return; S.photos.splice(+ev.target.closest('.ph').getAttribute('data-i'), 1); drawPhotos(); err('photoErr', ''); });
+function imagesPayload() {
+  return S.photos.map(function (p) { return { type: 'image/jpeg', data: p.url.replace(/^data:[^,]*,/, ''), kind: p.kind, note: p.note }; });
+}
+
+// --- AI で整理 ---
+var orgTimer = null;
+$('orgBtn').addEventListener('click', function () {
+  stopMic(); saveDraft();
+  var text = $('text').value.trim();
+  if (!text && !S.photos.length) { err('orgErr', '話すか打ち込むか、写真を付けてください'); return; }
+  err('orgErr', ''); $('orgBtn').disabled = true; $('selfBtn').disabled = true;
+  var t0 = Date.now(); $('orgSec').textContent = '0'; show('orgBusy', true);
+  orgTimer = setInterval(function () { $('orgSec').textContent = Math.round((Date.now() - t0) / 1000); }, 1000);
+  api('organize', { text: text, images: imagesPayload() }).then(function (j) {
+    S.sections = j.data.sections; openCheck();
+  }).catch(function (e) { err('orgErr', e.message); })
+    .then(function () { clearInterval(orgTimer); show('orgBusy', false); $('orgBtn').disabled = false; $('selfBtn').disabled = false; });
+});
+$('selfBtn').addEventListener('click', function () {
+  stopMic(); saveDraft();
+  var me = S.staff.filter(function (s) { return s.name === S.name; })[0] || {};
+  var tpl = S.templates[groupOf(me.role)] || [];
+  S.sections = tpl.map(function (t, i) { return { title: t.title, text: i === 0 ? $('text').value.trim() : '', hint: t.hint }; });
+  if (!S.sections.length) S.sections = [{ title: '報告', text: $('text').value.trim() }];
+  openCheck();
+});
+
+// ===== 4 確認・送信 =====
+function openCheck() {
+  $('secs').innerHTML = S.sections.map(function (s, i) {
+    return '<div class="sec-title">' + esc(s.title) + '</div><textarea class="sec" data-i="' + i + '" placeholder="' + esc(s.hint || 'なし') + '">' + esc(s.text) + '</textarea>';
+  }).join('');
+  $('sendPhotos').innerHTML = S.photos.map(function (p, i) { return '<div class="ph"><img src="' + p.url + '" alt="写真' + (i + 1) + '"><div class="ctl"><small>' + esc(p.kind === 'Vetty' ? 'Vetty の画面' : '写真') + (p.note ? '：' + esc(p.note) : '') + '</small></div></div>'; }).join('');
+  err('sendErr', '');
+  screen('check');
+}
+$('secs').addEventListener('input', function (ev) { var i = ev.target.getAttribute('data-i'); if (i != null) S.sections[+i].text = ev.target.value; });
+$('backBtn').addEventListener('click', function () { screen('write'); });
+$('sendBtn').addEventListener('click', function () {
+  if (S.sending) return;
+  var secs = S.sections.map(function (s) { return { title: s.title, text: s.text }; });
+  if (!secs.some(function (s) { return s.text.trim(); })) { err('sendErr', '内容が空です'); return; }
+  S.sending = true; $('sendBtn').disabled = true; $('backBtn').disabled = true; show('sendBusy', true); err('sendErr', '');
+  api('submit', { sections: secs, raw: $('text').value.trim(), images: imagesPayload() }).then(function (j) {
+    var n = (j.data && j.data.photos) || 0;
+    store(draftKey(), ''); $('text').value = ''; S.photos = []; drawPhotos(); S.sections = null;
+    $('doneMsg').textContent = S.name + ' さんの日報を送りました' + (n ? '（写真 ' + n + ' 枚）' : '') + '。タイムラインと翌朝の要約に載ります。';
+    screen('done');
+  }).catch(function (e) { err('sendErr', e.message + '\n送れていません。もう一度「送信する」を押してください。'); })
+    .then(function () { S.sending = false; $('sendBtn').disabled = false; $('backBtn').disabled = false; show('sendBusy', false); });
+});
+
+// ===== 5 完了 =====
+$('again').addEventListener('click', startWrite);
+if (CFG.appUrl) $('appLink').href = CFG.appUrl; else $('appLink').classList.add('hide');
+
+// 書きかけ・写真があるときに閉じようとしたら確認
+window.addEventListener('beforeunload', function (ev) { if (S.photos.length || S.sending) { ev.preventDefault(); ev.returnValue = ''; } });
+
+// ===== はじめ =====
+(function () {
+  var p = load('nippo.pass');
+  if (p) { $('pass').value = ''; screen('pass'); tryPass(p, true); } else screen('pass');
+})();
+</script>
+</body>
+</html>
