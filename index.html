@@ -232,7 +232,8 @@ $('text').addEventListener('input', function () { clearTimeout(draftTimer); draf
 
 // --- 話す（ブラウザの音声認識。キーボードと同じ欄で併用） ---
 var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-var REC = null, recOn = false, recStarting = false;
+var REC = null, recOn = false, recStarting = false, recStartTimer = null, recFastEnds = 0, recLastStart = 0;
+var MIC_WAIT_MSG = 'マイクがまだ使えません。アドレスバーの左のマイクの表示（または鍵・設定のアイコン）から、このページのマイクを「許可」にしてください。スマホではキーボードのマイクでも話せます。';
 function insertAtCursor(t) {
   var a = $('text'), s = a.selectionStart, e = a.selectionEnd, v = a.value;
   if (typeof s !== 'number') { s = e = v.length; }
@@ -249,12 +250,13 @@ function setMic(on) {
   $('micLabel').textContent = on ? '話しています（押すと止まります）' : '話す';
   if (!on) $('interim').textContent = '';
 }
-function stopMic() { if (REC && recOn) { recOn = false; try { REC.stop(); } catch (e) {} setMic(false); } }
+function stopMic() { clearTimeout(recStartTimer); recStarting = false; if (REC && recOn) { recOn = false; try { REC.stop(); } catch (e) {} setMic(false); } }
 function startMic() {
   if (!SR) return;
   if (!REC) {
     REC = new SR();
     REC.lang = 'ja-JP'; REC.continuous = true; REC.interimResults = true;
+    REC.onstart = function () { clearTimeout(recStartTimer); recStarting = false; err('orgErr', ''); };
     REC.onresult = function (ev) {
       var fin = '', mid = '';
       for (var i = ev.resultIndex; i < ev.results.length; i++) {
@@ -269,15 +271,30 @@ function startMic() {
       var m = (ev.error === 'not-allowed' || ev.error === 'service-not-allowed')
         ? 'マイクが許可されていません。ブラウザの設定でこのページのマイクを「許可」にしてください。'
         : '音声の聞き取りが止まりました（' + ev.error + '）。もう一度「話す」を押してください。';
+      clearTimeout(recStartTimer); recStarting = false;
       recOn = false; setMic(false); err('orgErr', m);
     };
     REC.onend = function () {   // 黙っていると自動で止まるので、押して止めるまではつなぎ直す
-      if (recOn) { try { REC.start(); } catch (e) { setMic(false); } }
-      else setMic(false);
+      if (recOn && !recStarting) {
+        // すぐ終わるのをくり返すときは、つなぎ直しをやめて知らせる（空回り防止）
+        recFastEnds = (Date.now() - recLastStart < 1500) ? recFastEnds + 1 : 0;
+        if (recFastEnds >= 3) { recOn = false; setMic(false); err('orgErr', MIC_WAIT_MSG); return; }
+        recLastStart = Date.now();
+        try { REC.start(); } catch (e) { setMic(false); }
+      }
+      else {
+        var never = recOn && recStarting;   // 一度も始まらずに終わった
+        clearTimeout(recStartTimer); recStarting = false; setMic(false);
+        if (never) err('orgErr', MIC_WAIT_MSG);
+      }
     };
   }
   err('orgErr', '');
-  try { REC.start(); setMic(true); } catch (e) { setMic(false); }
+  recStarting = true; recFastEnds = 0; recLastStart = Date.now();
+  clearTimeout(recStartTimer);
+  // マイクの許可待ちなどで始まらないと、エラーも出ずに止まって見えるので、4秒で知らせる
+  recStartTimer = setTimeout(function () { if (recStarting) err('orgErr', MIC_WAIT_MSG); }, 4000);
+  try { REC.start(); setMic(true); } catch (e) { recStarting = false; clearTimeout(recStartTimer); setMic(false); }
 }
 if (!SR) {
   $('micBtn').classList.add('hide');
