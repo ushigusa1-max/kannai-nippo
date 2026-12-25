@@ -182,7 +182,8 @@ function screen(name) {
 }
 
 // ===== 1 パスコード =====
-function tryPass(p, silent) {
+function tryPass(p, silent, n) {
+  n = n || 0;
   err('passErr', '');
   $('passBtn').disabled = true;
   S.pass = p;
@@ -193,8 +194,14 @@ function tryPass(p, silent) {
     if (saved && S.staff.some(function (s) { return s.name === saved; })) { S.name = saved; startWrite(); }
     else openNames();
   }).catch(function (e) {
-    S.pass = '';
     var bad = /パスコード/.test(e.message);
+    if (silent && !bad && n < 4) {   // 開き直したときに一瞬つながらないだけなら、パスコードを聞かずに自動でやり直す
+      err('passErr', 'つながるのを待っています…');
+      screen('pass');
+      setTimeout(function () { tryPass(p, true, n + 1); }, 1500 * (n + 1));
+      return;
+    }
+    S.pass = '';
     if (silent && bad) store('nippo.pass', '');
     err('passErr', silent && bad ? '' : e.message);
     screen('pass');
